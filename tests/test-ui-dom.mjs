@@ -2156,6 +2156,26 @@ test('侧边栏：赞助区渲染前缀 + 两个安全外链（含无障碍说�
   }
 });
 
+test('侧边栏：设置页有清晰的支持卡片，两个赞助按钮都安全可点', async () => {
+  const { window } = await ensurePanelEnv();
+  const doc = window.document;
+  const card = doc.querySelector('.support-card');
+  assert.ok(card, '设置页应有支持卡片');
+  assert.ok(doc.querySelector('[data-i18n="supportTitle"]'), '卡片应有本地化标题');
+  assert.ok(doc.querySelector('[data-i18n="supportHint"]'), '卡片应说明自愿且不收集信息');
+  const box = doc.getElementById('settings-sponsors');
+  const btns = Array.from(box.querySelectorAll('a.support-btn'));
+  assert.equal(btns.length, 2, '应渲染两个赞助按钮');
+  assert.ok(btns.some((a) => a.href.includes('ko-fi.com')), '应有 Ko-fi');
+  assert.ok(btns.some((a) => a.href.includes('ifdian.net')), '应有爱发电');
+  for (const a of btns) {
+    assert.equal(a.target, '_blank');
+    assert.equal(a.rel, 'noopener noreferrer');
+    assert.ok(a.textContent.trim(), '按钮要有可见文字');
+    assert.ok(a.getAttribute('aria-label'), '按钮要有无障碍说明');
+  }
+});
+
 test('侧边栏：连续两次翻译都必须能用（走流式通道，按钮不会卡在禁用态）', async () => {
   const { window, messages, ports } = await ensurePanelEnv();
   const $ = (id) => window.document.getElementById(id);

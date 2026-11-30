@@ -25,6 +25,36 @@ function uiLang() {
   try { return chrome.i18n.getUILanguage?.() || ''; } catch (err) { return ''; }
 }
 
+function sponsorLinkEl(item, cls) {
+  const a = document.createElement('a');
+  const text = item.labelKey ? msg(item.labelKey, item.label) : item.label;
+  const title = msg('sponsorLinkTitle', 'Voluntary support - opens in a new tab');
+  a.className = cls;
+  a.href = item.url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = text || item.label;
+  if (title) {
+    a.title = title;
+    a.setAttribute('aria-label', `${title}: ${a.textContent}`);
+  }
+  return a;
+}
+
+/** 渲染赞助入口：页脚带「赞助作者」前缀，设置页卡片已有标题就不重复 */
+function renderSponsors(container, labelClass, linkClass, withLabel = true) {
+  if (!container) return;
+  const links = orderedSponsorLinks(uiLang());
+  if (!links.length) return;
+  if (withLabel) {
+    const label = document.createElement('span');
+    label.className = labelClass;
+    label.textContent = msg('sponsorLabel', 'Support this project');
+    container.appendChild(label);
+  }
+  for (const item of links) container.appendChild(sponsorLinkEl(item, linkClass));
+}
+
 function applyI18n(root = document) {
   const get = (el, attr) => el.getAttribute(attr);
   root.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -1622,32 +1652,9 @@ function bindEvents() {
   if (footerTagline) footerTagline.textContent = msg('footerTagline') || footerTagline.textContent;
   const footerProject = $('footer-project');
   if (footerProject) footerProject.textContent = msg('projectHome') || footerProject.textContent;
-  const sponsorBox = $('footer-sponsors');
-  if (sponsorBox) {
-    const links = orderedSponsorLinks(uiLang());
-    if (links.length) {
-      // 本地化的「赞助作者 / Support this project」前缀，说明这几个链接是干什么的
-      const label = document.createElement('span');
-      label.className = 'footer-links-label';
-      label.textContent = msg('sponsorLabel', 'Support this project');
-      sponsorBox.appendChild(label);
-      for (const item of links) {
-        const a = document.createElement('a');
-        const text = item.labelKey ? msg(item.labelKey, item.label) : item.label;
-        const title = msg('sponsorLinkTitle', 'Voluntary support - opens in a new tab');
-        a.className = 'footer-link';
-        a.href = item.url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = text || item.label;
-        if (title) {
-          a.title = title;
-          a.setAttribute('aria-label', `${title}: ${a.textContent}`);
-        }
-        sponsorBox.appendChild(a);
-      }
-    }
-  }
+  // 赞助入口：页脚低调文字链 + 设置页清晰卡片（选项页会跳到设置页）
+  renderSponsors($('footer-sponsors'), 'footer-links-label', 'footer-link');
+  renderSponsors($('settings-sponsors'), '', 'support-btn', false);
   // 从「扩展详情 → 选项」进来时（panel.html#settings）直接落到设置页
   const wanted = (location.hash || '').replace('#', '');
   if (wanted) {

@@ -1,6 +1,6 @@
 # Chrome Web Store 上架资料（当前：1.5.10 公开 / 1.5.11 已打包待上传）
 
-> **2026-11-30 更新**：仓库递增到 **1.5.11** 并打包 `dist-store/chrome-local-translate-1.5.11.zip`（29 条目、185 KB、validate + `npm run test:all` 全绿：74/74 + 16/16 + 91/91）。内容仅一项：打赏区优化 —— 爱发电链接在英文界面显示为 `Aifadian (China)`、按界面语言排序（中文优先爱发电 / 其他语言优先 Ko-fi）、赞助链接加 `title`/`aria-label` 无障碍说明，并补了单元 + DOM 测试。**尚未上传商店**（调试 Chrome 当前未开；上传时可用 `store-upload.mjs`，提交用 `store-submit.mjs`，两个脚本都已改为从 `manifest.json` 读版本）。
+> **2026-11-30 更新**：仓库递增到 **1.5.11** 并打包 `dist-store/chrome-local-translate-1.5.11.zip`（29 条目、186 KB、validate + `npm run test:all` 全绿：74/74 + 16/16 + 92/92）。内容仅一项：打赏区优化 —— 爱发电链接在英文界面显示为 `Aifadian (China)`、按界面语言排序（中文优先爱发电 / 其他语言优先 Ko-fi）、赞助链接加 `title`/`aria-label` 无障碍说明；**新增设置页「支持这个项目（可选）」卡片**（两个清晰的胶囊按钮，选项页会跳到设置页）并把 popup 底部链接改成小胶囊，解决入口太隐蔽的问题。补了单元 + DOM 测试。**尚未上传商店**（调试 Chrome 当前未开；上传用 `store-upload.mjs`，提交用 `store-submit.mjs`，均已改为从 `manifest.json` 读版本）。
 
 > **2026-11-27 记录**：1.5.10 已通过已登录的调试 Chrome（CDP 9222）上传至商店控制台，Draft 确认 1.5.10 后已点击 Submit for review 并确认「自动发布」。用户于 2026-11-30 确认审核已通过并公开。包：`dist-store/chrome-local-translate-1.5.10.zip`（29 条目、184 KB）。内容：**B3 批内去重**、**D1 只翻正文**（新设置 `skipChromeUI`，默认跳过导航/页脚/Cookie 横幅）、打赏区「赞助作者」本地化前缀（`32655f7`）、GitHub Sponsors 占位清理（`2153690`）、Playwright E2E 基建（`tests/e2e.mjs`，不进包）。发版说明曾提示：D1 默认开启会改变行为 —— 导航/页脚不再被翻译。
 

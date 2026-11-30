@@ -50,3 +50,17 @@ body.popup .bar {
   text-decoration: underline;
   opacity: 1;
 }
+
+/* 赞助入口做成小胶囊，比纯文字链更容易被看见 */
+.popup-links .popup-link {
+  display: inline-flex;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent, #6d28d9) 35%, transparent);
+  border-radius: 999px;
+  opacity: 0.9;
+}
+.popup-links .popup-link:hover {
+  text-decoration: none;
+  opacity: 1;
+  border-color: var(--accent, #6d28d9);
+}

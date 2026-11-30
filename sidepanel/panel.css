@@ -623,3 +623,28 @@ button.mini {
 .footer-link:hover {
   text-decoration: underline;
 }
+
+/* 设置页的「支持项目」卡片：清晰可见但不喧宾夺主 */
+.support-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.support-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-soft));
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.support-btn:hover {
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-soft));
+  text-decoration: none;
+}

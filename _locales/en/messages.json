@@ -43,6 +43,14 @@
     "message": "Voluntary support - opens in a new tab",
     "description": "Accessible title/aria-label for optional sponsor links"
   },
+  "supportTitle": {
+    "message": "Support this project (optional)",
+    "description": "Title of the sponsor card in the settings tab"
+  },
+  "supportHint": {
+    "message": "If it helps, you can support development here. Voluntary only - no features or data affected.",
+    "description": "Explains that supporting is optional and privacy-preserving"
+  },
   "footerTagline": {
     "message": "Free · No ads · No tracking",
     "description": "Footer tagline"

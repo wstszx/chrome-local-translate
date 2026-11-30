@@ -43,6 +43,14 @@
     "message": "自愿支持 · 在新标签页打开",
     "description": "赞助链接的无障碍 title/aria-label 说明"
   },
+  "supportTitle": {
+    "message": "支持这个项目（可选）",
+    "description": "设置页赞助卡片标题"
+  },
+  "supportHint": {
+    "message": "如果它帮到了你，可以在这里支持开发。完全自愿，不影响功能，也不收集任何信息。",
+    "description": "说明赞助是自愿且不影响隐私"
+  },
   "footerTagline": {
     "message": "免费 · 无广告 · 无追踪",
     "description": "页脚标语"
