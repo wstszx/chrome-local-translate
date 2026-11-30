@@ -35,6 +35,14 @@
     "message": "Support this project",
     "description": "Footer link label for optional voluntary support"
   },
+  "sponsorAifadian": {
+    "message": "Aifadian (China)",
+    "description": "Label for the Chinese donation platform, so English users know what it is"
+  },
+  "sponsorLinkTitle": {
+    "message": "Voluntary support - opens in a new tab",
+    "description": "Accessible title/aria-label for optional sponsor links"
+  },
   "footerTagline": {
     "message": "Free · No ads · No tracking",
     "description": "Footer tagline"

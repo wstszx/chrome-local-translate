@@ -35,6 +35,7 @@ import {
 import { detectByHeuristic, langLabel, looksTranslatable, normalizeCode, needsSpace } from '../lib/languages.js';
 import { DEFAULT_SETTINGS, sanitizePatch, sanitizeSettings, sanitizeValue } from '../lib/settings.js';
 import { CLAIM_TTL, isClaimUsable, pickBestResponse, scoreResponse, summarizeFrames } from '../lib/frames.js';
+import { orderedSponsorLinks } from '../lib/links.js';
 
 /* ------------------------------ 迷你测试框架 ------------------------------ */
 
@@ -1399,6 +1400,17 @@ test('设置消毒：patch 只保留合法键，读 storage 时把脏值纠正�
   assert.equal(out.glossary, 'a=b');
   assert.equal('bogus' in out, false, '不该把未知键带出来');
   assert.equal(out.skipSameLang, true, '没提到的键应保持默认值');
+});
+
+test('赞助链接：中文界面把爱发电排前面，英文界面把 Ko-fi 排前面', () => {
+  const zh = orderedSponsorLinks('zh-CN');
+  const en = orderedSponsorLinks('en');
+  assert.equal(zh.length, 2, '两个渠道都应展示');
+  assert.equal(en.length, 2, '两个渠道都应展示');
+  assert.ok(zh[0].url.includes('ifdian.net'), 'zh-CN 第一个应是爱发电');
+  assert.ok(en[0].url.includes('ko-fi.com'), 'en 第一个应是 Ko-fi');
+  assert.ok(zh.some((x) => x.url.includes('ko-fi.com')), '切语言不该丢掉另一个渠道');
+  assert.ok(en.some((x) => x.url.includes('ifdian.net')), '切语言不该丢掉另一个渠道');
 });
 
 /* ------------------------------ 运行 ------------------------------ */

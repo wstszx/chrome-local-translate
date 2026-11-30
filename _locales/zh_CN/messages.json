@@ -35,6 +35,14 @@
     "message": "赞助作者",
     "description": "页脚可选支持链接文案（自愿）"
   },
+  "sponsorAifadian": {
+    "message": "爱发电",
+    "description": "国内赞助平台名称"
+  },
+  "sponsorLinkTitle": {
+    "message": "自愿支持 · 在新标签页打开",
+    "description": "赞助链接的无障碍 title/aria-label 说明"
+  },
   "footerTagline": {
     "message": "免费 · 无广告 · 无追踪",
     "description": "页脚标语"

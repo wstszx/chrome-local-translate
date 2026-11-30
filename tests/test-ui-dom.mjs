@@ -2137,6 +2137,25 @@ async function ensurePanelEnv() {
   return panelEnvPromise;
 }
 
+test('侧边栏：赞助区渲染前缀 + 两个安全外链（含无障碍说明，en 排序优先 Ko-fi）', async () => {
+  const { window } = await ensurePanelEnv();
+  const box = window.document.getElementById('footer-sponsors');
+  assert.ok(box, '页脚赞助容器应存在');
+  const label = box.querySelector('.footer-links-label');
+  assert.ok(label && label.textContent.trim(), '应渲染「赞助作者 / Support this project」前缀');
+  const links = Array.from(box.querySelectorAll('a'));
+  assert.equal(links.length, 2, '两个赞助渠道都要渲染');
+  assert.ok(links[0].href.includes('ko-fi.com'), '英文界面（此环境无中文 i18n）Ko-fi 应排第一');
+  assert.ok(links.some((a) => a.href.includes('ifdian.net')), '爱发电链接不能丢');
+  for (const a of links) {
+    assert.equal(a.target, '_blank', '赞助链接应在新标签页打开');
+    assert.equal(a.rel, 'noopener noreferrer', '赞助链接必须带 noopener noreferrer');
+    assert.ok(a.textContent.trim(), '链接要有可见文字');
+    assert.ok(a.title, '链接要有 title 说明自愿支持');
+    assert.ok(a.getAttribute('aria-label'), '链接要有 aria-label 供读屏使用');
+  }
+});
+
 test('侧边栏：连续两次翻译都必须能用（走流式通道，按钮不会卡在禁用态）', async () => {
   const { window, messages, ports } = await ensurePanelEnv();
   const $ = (id) => window.document.getElementById(id);

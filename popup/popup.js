@@ -3,12 +3,16 @@
  */
 import { LANGUAGES, langLabel, normalizeCode } from '../lib/languages.js';
 import { TONES } from '../lib/engine.js';
-import { SPONSOR_LINKS } from '../lib/links.js';
+import { orderedSponsorLinks } from '../lib/links.js';
 
 const $ = (id) => document.getElementById(id);
 
 function msg(key, fallback = '') {
   try { return chrome.i18n.getMessage(key) || fallback; } catch (err) { return fallback; }
+}
+
+function uiLang() {
+  try { return chrome.i18n.getUILanguage?.() || ''; } catch (err) { return ''; }
 }
 
 function applyI18n(root = document) {
@@ -167,8 +171,8 @@ async function explain() {
   refreshPill();
 
   const sponsorBox = $('popup-sponsors');
-  if (sponsorBox && Array.isArray(SPONSOR_LINKS)) {
-    const links = SPONSOR_LINKS.filter((item) => item && item.url);
+  if (sponsorBox) {
+    const links = orderedSponsorLinks(uiLang());
     if (links.length) {
       // 本地化的「赞助作者 / Support this project」前缀，说明这几个链接是干什么的
       const label = document.createElement('span');
@@ -177,11 +181,17 @@ async function explain() {
       sponsorBox.appendChild(label);
       for (const item of links) {
         const a = document.createElement('a');
+        const text = item.labelKey ? msg(item.labelKey, item.label) : item.label;
+        const title = msg('sponsorLinkTitle', 'Voluntary support - opens in a new tab');
         a.className = 'popup-link';
         a.href = item.url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.textContent = item.label || msg('sponsorLabel', 'Support');
+        a.textContent = text || item.label;
+        if (title) {
+          a.title = title;
+          a.setAttribute('aria-label', `${title}: ${a.textContent}`);
+        }
         sponsorBox.appendChild(a);
       }
     }
