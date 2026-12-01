@@ -1,6 +1,8 @@
-# Chrome Web Store 上架资料（当前：1.5.10 公开 / 1.5.11 待审核）
+# Chrome Web Store 上架资料（当前：1.5.11 公开 / 1.5.12 待审核）
 
-> **2026-11-30 更新**：仓库递增到 **1.5.11** 并打包 `dist-store/chrome-local-translate-1.5.11.zip`（29 条目、186 KB、validate + `npm run test:all` 全绿：74/74 + 16/16 + 92/92）。内容仅一项：打赏区优化 —— 爱发电链接在英文界面显示为 `Aifadian (China)`、按界面语言排序（中文优先爱发电 / 其他语言优先 Ko-fi）、赞助链接加 `title`/`aria-label` 无障碍说明；**新增设置页「支持这个项目（可选）」卡片**（两个清晰的胶囊按钮，选项页会跳到设置页）并把 popup 底部链接改成小胶囊，解决入口太隐蔽的问题。补了单元 + DOM 测试。**已于 2026-11-30 通过日常 Chrome 的商店后台登录态上传并提交审核**（调试实例未开，改用 chrome-devtools MCP 操作）：先核对 Draft = 1.5.11，再在 `/edit/listing` 点 Submit for review，确认弹窗保持「自动发布」勾选。状态页现为 **Status: Pending review / This draft is pending review**；公开版仍是 1.5.10，审核通过后自动发布为 1.5.11。
+> **2026-12-01 更新**：1.5.11 已审核通过并公开（控制台 Status: Published - public，Published = Draft = 1.5.11）。同日修复一个**线上严重 bug** 并以 **1.5.12** 提审：`background.js` 使用了 19 处 `bgMsg()` 但该函数从未定义（对照 `osMsg`/`uiMsg` 漏加了 background 版本），导致 `setupMenus()` 在 `onInstalled`/`onStartup` 时抛 `ReferenceError`、**右键菜单从未注册成功**——商店已发布的 1.5.10 与 1.5.11 均带此 bug（校验过两个 zip：uses=20 / definition=0）。1.5.12 内容：补上 `bgMsg` helper（i18n + 英文兜底 + `{key}` 占位替换）、补上缺失的 `lt:rewrite-input` 消息路由（侧边栏可直接触发输入框转写，与快捷键同款「探路 → 选赢家 → 写入」逻辑）、测试的假 chrome 补 zh_CN `i18n` mock（顺带校验语言包键存在）。包：`dist-store/chrome-local-translate-1.5.12.zip`（29 条目、186 KB）；`npm run test:all` 全绿（74/74 + 16/16 + 92/92）。已于 2026-12-01 经 chrome-devtools MCP 用日常 Chrome 登录态上传（核对 Draft = 1.5.12）并在 `/edit/listing` 点 Submit for review（自动发布保持勾选）；状态页现为 **Status: Pending review / This draft is pending review**。
+
+> **2026-11-30 记录**：仓库递增到 **1.5.11** 并打包 `dist-store/chrome-local-translate-1.5.11.zip`（29 条目、186 KB、validate + `npm run test:all` 全绿：74/74 + 16/16 + 92/92）。内容仅一项：打赏区优化 —— 爱发电链接在英文界面显示为 `Aifadian (China)`、按界面语言排序（中文优先爱发电 / 其他语言优先 Ko-fi）、赞助链接加 `title`/`aria-label` 无障碍说明；**新增设置页「支持这个项目（可选）」卡片**（两个清晰的胶囊按钮，选项页会跳到设置页）并把 popup 底部链接改成小胶囊，解决入口太隐蔽的问题。补了单元 + DOM 测试。**已于 2026-11-30 通过日常 Chrome 的商店后台登录态上传并提交审核**（调试实例未开，改用 chrome-devtools MCP 操作）：先核对 Draft = 1.5.11，再在 `/edit/listing` 点 Submit for review，确认弹窗保持「自动发布」勾选。状态页现为 **Status: Pending review / This draft is pending review**；公开版仍是 1.5.10，审核通过后自动发布为 1.5.11。
 
 > **2026-11-27 记录**：1.5.10 已通过已登录的调试 Chrome（CDP 9222）上传至商店控制台，Draft 确认 1.5.10 后已点击 Submit for review 并确认「自动发布」。用户于 2026-11-30 确认审核已通过并公开。包：`dist-store/chrome-local-translate-1.5.10.zip`（29 条目、184 KB）。内容：**B3 批内去重**、**D1 只翻正文**（新设置 `skipChromeUI`，默认跳过导航/页脚/Cookie 横幅）、打赏区「赞助作者」本地化前缀（`32655f7`）、GitHub Sponsors 占位清理（`2153690`）、Playwright E2E 基建（`tests/e2e.mjs`，不进包）。发版说明曾提示：D1 默认开启会改变行为 —— 导航/页脚不再被翻译。
 
@@ -10,9 +12,9 @@
 > 商品：Listing 默认显示名 `Local Translate – On-Device AI`（ID `ncenacdchlmblbdlljdkjjhhnjimmeje`，发布者 `mywstszx`）
 > 控制台：https://chrome.google.com/webstore/devconsole/6482309c-c541-4e2e-9f85-ba5b5fb25664/ncenacdchlmblbdlljdkjjhhnjimmeje/edit
 
-## 当前控制台状态（2026-11-30 记录，后续请以控制台为准）
-- **Status**：`Pending review`（1.5.11 于 2026-11-30 提交审核，自动发布已勾选）；公开版本仍是 **1.5.10**。
-- **Package**：Draft **1.5.11** 已上传待审核；Published **1.5.10**。Languages: English, Chinese (China)。
+## 当前控制台状态（2026-12-01 记录，后续请以控制台为准）
+- **Status**：`Pending review`（1.5.12 于 2026-12-01 提交审核，自动发布已勾选）；公开版本是 **1.5.11**。
+- **Package**：Draft **1.5.12** 已上传待审核；Published **1.5.11**（2026-12-01 确认已公开）。Languages: English, Chinese (China)。
 - **Store listing**：1.5.7/1.5.8 提审时已配置的中英文本地化与截图（见下文素材记录）；如需更新隐私/权限说明文案，请在下次版本提交时一并调整。
 - **Privacy / Distribution**：提审时已填写（单一用途、权限理由、Remote code = No、数据使用声明、认证）。如后台字段/问题项有更新，建议按本文“商店后台权限与隐私说明（建议文案）”校对。
 - **Submission checklist**：2026-11-17 已提交审核（自动发布）。
@@ -22,8 +24,9 @@
 - ✅ 将 `499c781` 之后的改动纳入 **>1.5.8** 的新版本：1.5.9 已递增版本号、打包上传、提交审核并通过（2026-11-23 提交，2026-11-26 确认公开）。
 - ✅ 打赏区「赞助作者」本地化前缀与 GitHub Sponsors 占位清理（`32655f7`、`2153690`）已随 1.5.10 上传并提交审核（2026-11-27）。
 - ✅ 1.5.10 审核通过并公开（用户 2026-11-30 确认）。
-- ✅ 1.5.11（打赏区本地化/无障碍优化 + 设置页支持卡片）已上传并提交审核（2026-11-30）。
-- 待办：1.5.11 审核通过后补记公开时间并更新本文件状态。
+- ✅ 1.5.11（打赏区本地化/无障碍优化 + 设置页支持卡片）已上传并提交审核（2026-11-30），2026-12-01 确认审核通过并公开。
+- ✅ 1.5.12（修复 bgMsg 未定义导致右键菜单从未注册 + 补 lt:rewrite-input 路由）已上传并提交审核（2026-12-01）。
+- 待办：1.5.12 审核通过后补记公开时间并更新本文件状态。
 - 如要缓解 “Enhanced Safe Browsing: not trusted” 提示：在后台完善开发者账号信息与权限/隐私说明（见下文建议文案），保持合规与透明；该提示主要受信誉/分发等信号影响，无法仅靠代码立即消除。
 
 ## 1. 包与测试（下次版本提交流程）
