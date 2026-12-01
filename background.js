@@ -32,6 +32,18 @@ import {
 import { getSettings, setSettings, onSettingsChanged } from './lib/settings.js';
 import { isClaimUsable, pickBestResponse, summarizeFrames } from './lib/frames.js';
 
+const bgMsg = (key, fallback = '', subs = null) => {
+  try {
+    let text = (chrome.i18n && chrome.i18n.getMessage(key, subs || undefined)) || fallback || '';
+    if (subs && typeof subs === 'object' && !Array.isArray(subs)) {
+      for (const [k, v] of Object.entries(subs)) text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+    }
+    return text;
+  } catch (err) {
+    return fallback || '';
+  }
+};
+
 const HISTORY_KEY = 'translationHistory';
 const HISTORY_LIMIT = 60;
 
@@ -358,6 +370,14 @@ async function handle(message, sender) {
         claimFrame: claim && isClaimUsable(claim) ? claim.frameId : null,
         frames: summarizeFrames(entries),
       };
+    }
+    case 'lt:rewrite-input': {
+      // 侧边栏/扩展页面直接触发某个标签页的输入框转写（与快捷键 rewrite-input 同款逻辑）
+      const target = typeof payload.tabId === 'number' ? payload.tabId : tabId;
+      if (typeof target !== 'number') return { ok: false, error: bgMsg('bgTabNotFound','Target tab not found') };
+      const forward = { ...payload };
+      delete forward.tabId; // tabId 只用于路由，不带给内容脚本
+      return rewriteInInputFrame(target, { type: 'lt:rewrite-input' }, forward);
     }
     case 'lt:progress':
       return { ok: true, status: setTabState(tabId, payload) };

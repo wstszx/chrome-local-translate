@@ -8,6 +8,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const results = [];
 async function test(name, fn) {
@@ -112,6 +113,14 @@ function makeChrome() {
       executeScript: async ({ target }) => (target && target.allFrames ? [{ frameId: 0 }, { frameId: 3 }] : [{ frameId: 0 }]),
     },
     commands: { onCommand: { addListener: (fn) => listeners.onCommand.push(fn) } },
+    // 真实 Chrome 里 background 的文案走 chrome.i18n；用 zh_CN 语言包回放，
+    // 同时顺带校验这些键在语言包里真的存在
+    i18n: (() => {
+      const messages = JSON.parse(
+        readFileSync(new URL('../_locales/zh_CN/messages.json', import.meta.url), 'utf8'),
+      );
+      return { getMessage: (key) => (messages[key] && messages[key].message) || '' };
+    })(),
   };
   return { chrome, listeners, calls, storageData, setTabResponses: (m) => { tabResponses = m; } };
 }
