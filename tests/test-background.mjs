@@ -104,8 +104,8 @@ function makeChrome() {
       createDocument: async () => { calls.offscreen.push(1); },
     },
     contextMenus: {
-      removeAll: async () => {},
-      create: (item) => calls.menus.push(item),
+      removeAll: (cb) => { if (typeof cb === 'function') cb(); return Promise.resolve(); },
+      create: (item, cb) => { calls.menus.push(item); if (typeof cb === 'function') cb(); },
       onClicked: { addListener: (fn) => listeners.menuClicked.push(fn) },
     },
     sidePanel: { setPanelBehavior: async () => {}, open: async () => {} },

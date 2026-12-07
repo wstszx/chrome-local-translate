@@ -778,19 +778,53 @@ function menuItems() {
   ];
 }
 
-async function setupMenus() {
-  try {
-    await chrome.contextMenus.removeAll();
-  } catch (err) {
-    /* 忽略 */
-  }
-  for (const item of menuItems()) {
+let _setupMenusPromise = null;
+
+function _removeAllMenus() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
     try {
-      chrome.contextMenus.create(item);
+      // 旧版 Chrome 的 contextMenus.removeAll 只支持回调、不返回 Promise；
+      // 这里显式传回调以确保「删完再建」真正串行，避免重复 id。
+      chrome.contextMenus.removeAll(() => {
+        if (chrome.runtime && chrome.runtime.lastError) { /* 忽略 */ }
+        finish();
+      });
     } catch (err) {
-      /* 忽略重复创建 */
+      finish();
     }
-  }
+    // 兜底：某些实现既不回调也不抛，避免永远挂起
+    setTimeout(finish, 1000);
+  });
+}
+
+function _createMenuItem(item) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    try {
+      chrome.contextMenus.create(item, () => {
+        if (chrome.runtime && chrome.runtime.lastError) { /* 忽略重复创建 */ }
+        finish();
+      });
+    } catch (err) {
+      finish();
+    }
+    setTimeout(finish, 1000);
+  });
+}
+
+async function setupMenus() {
+  if (_setupMenusPromise) return _setupMenusPromise;
+  _setupMenusPromise = (async () => {
+    await _removeAllMenus();
+    for (const item of menuItems()) {
+      await _createMenuItem(item);
+    }
+  })();
+  _setupMenusPromise.finally(() => { _setupMenusPromise = null; });
+  return _setupMenusPromise;
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -805,7 +839,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  setupMenus();
+  setupMenus().catch(() => {});
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
