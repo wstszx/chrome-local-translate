@@ -1,4 +1,6 @@
-# Chrome Web Store 上架资料（当前：1.5.11 公开 / 1.5.12 待审核）
+# Chrome Web Store 上架材料（当前：1.5.12 已公开 / 1.5.13 待提交）
+
+> **2026-12-07 记录**：1.5.12 已审核通过并已公开（用户确认；仓库侧记录以控制台为准）。同日修复一处**右键菜单注册失败** bug 并打出 **1.5.13**：`background.js` 中 `chrome.contextMenus.removeAll()` 在部分 Chrome 版本上仅支持回调、不返回可等待 Promise，原实现 `await removeAll()` 未真正等待删除完成就开始 `create()`，导致每一项都报 “Cannot create item with duplicate id”，菜单无法注册。1.5.13 修复：将 `removeAll/create` 封装为回调式 Promise 并显式串行执行，消费 `runtime.lastError`，并为 `setupMenus()` 增加并发去重守卫（`_setupMenusPromise`）。回归测试已覆盖（`tests/test-background.mjs`）。已打包 `dist-store/chrome-local-translate-1.5.13.zip`（29 条目），`npm run validate` + `npm test` + `npm run test:dom` 通过。
 
 > **2026-12-01 更新**：1.5.11 已审核通过并公开（控制台 Status: Published - public，Published = Draft = 1.5.11）。同日修复一个**线上严重 bug** 并以 **1.5.12** 提审：`background.js` 使用了 19 处 `bgMsg()` 但该函数从未定义（对照 `osMsg`/`uiMsg` 漏加了 background 版本），导致 `setupMenus()` 在 `onInstalled`/`onStartup` 时抛 `ReferenceError`、**右键菜单从未注册成功**——商店已发布的 1.5.10 与 1.5.11 均带此 bug（校验过两个 zip：uses=20 / definition=0）。1.5.12 内容：补上 `bgMsg` helper（i18n + 英文兜底 + `{key}` 占位替换）、补上缺失的 `lt:rewrite-input` 消息路由（侧边栏可直接触发输入框转写，与快捷键同款「探路 → 选赢家 → 写入」逻辑）、测试的假 chrome 补 zh_CN `i18n` mock（顺带校验语言包键存在）。包：`dist-store/chrome-local-translate-1.5.12.zip`（29 条目、186 KB）；`npm run test:all` 全绿（74/74 + 16/16 + 92/92）。已于 2026-12-01 经 chrome-devtools MCP 用日常 Chrome 登录态上传（核对 Draft = 1.5.12）并在 `/edit/listing` 点 Submit for review（自动发布保持勾选）；状态页现为 **Status: Pending review / This draft is pending review**。
 
@@ -12,22 +14,23 @@
 > 商品：Listing 默认显示名 `Local Translate – On-Device AI`（ID `ncenacdchlmblbdlljdkjjhhnjimmeje`，发布者 `mywstszx`）
 > 控制台：https://chrome.google.com/webstore/devconsole/6482309c-c541-4e2e-9f85-ba5b5fb25664/ncenacdchlmblbdlljdkjjhhnjimmeje/edit
 
-## 当前控制台状态（2026-12-01 记录，后续请以控制台为准）
-- **Status**：`Pending review`（1.5.12 于 2026-12-01 提交审核，自动发布已勾选）；公开版本是 **1.5.11**。
-- **Package**：Draft **1.5.12** 已上传待审核；Published **1.5.11**（2026-12-01 确认已公开）。Languages: English, Chinese (China)。
-- **Store listing**：1.5.7/1.5.8 提审时已配置的中英文本地化与截图（见下文素材记录）；如需更新隐私/权限说明文案，请在下次版本提交时一并调整。
-- **Privacy / Distribution**：提审时已填写（单一用途、权限理由、Remote code = No、数据使用声明、认证）。如后台字段/问题项有更新，建议按本文“商店后台权限与隐私说明（建议文案）”校对。
-- **Submission checklist**：2026-11-17 已提交审核（自动发布）。
+## 当前控制台状态（2026-12-07 记录；以控制台为准）
+- **Status**：1.5.12 已审核通过并已公开（用户确认）；1.5.13 准备发布（本次提交）。
+- **Package**：目标 Draft **1.5.13**（本地已打包 `dist-store/chrome-local-translate-1.5.13.zip`）；Published 应为 **1.5.12**（以控制台为准）。Languages: English, Chinese (China)。
+- **Store listing**：1.5.7/1.5.8 阶段已使用正式英文本地化名与图（英文素材记录见下），补充了隐私/权限说明的中英文基准（本次按版本提交时一并核对）。
+- **Privacy / Distribution**：已按单一用途、权限理由、Remote code = No 等要求填写（后续使用后台验证信息；控制台手动/脚本可更新，建议按本文“商店控制台权限与隐私说明（中英文）”校对）。
+- **Submission checklist**：按本次版本重新提交。
+## 距离上次核对后（1.5.8 已审核通过）
+- ? 1.5.8 已审核通过并已发布（2026-11-23 确认商店页展示 1.5.8 与 en/zh-CN 本地化标题）。
+- ? 将 `499c781` 之后的改动打包为 **>1.5.8** 的新版本（1.5.9 已调版本号、构建上传并提交审核并通过，2026-11-23 提交，2026-11-26 确认已公开）。
+- ? 将打赏入口、本地化前缀和 GitHub Sponsors 占位修复打包为 1.5.10（`32655f7`、`2153690`）并上传+提交审核（2026-11-27）。
+- ? 1.5.10 审核通过并已发布（用户 2026-11-30 确认）。
+- ? 1.5.11（打赏区本地化/无障碍优化 + 设置页支持卡片）已上传并提交审核（2026-11-30）；2026-12-01 确认审核通过并已公开。
+- ? 1.5.12（修复 bgMsg 未定义导致右键菜单从未注册 + 补 lt:rewrite-input 路由）已上传并提交审核（2026-12-01）；用户确认已审核通过并已公开。
+- ? 1.5.13（修复 contextMenus.removeAll 回调式实现下未等待删除完成导致重复 id、菜单注册失败）已 bump/打包，准备上传+提交审核（2026-12-07）。
+- 待办：1.5.13 审核通过后补记公开时间并更新本文件状态。
+- 如需要解决 “Enhanced Safe Browsing: not trusted” 提示，可在后台控制台核对账号信息、权限/隐私说明与打包内容的解释与截图一致（透明披露有助于建立信任，无法直接控制该横幅显示）。
 
-## 发布后待办（1.5.8 审核通过后）
-- ✅ 1.5.8 已通过并公开（2026-11-23 确认公开页展示 1.5.8 与 en/zh-CN 本地化正常）。
-- ✅ 将 `499c781` 之后的改动纳入 **>1.5.8** 的新版本：1.5.9 已递增版本号、打包上传、提交审核并通过（2026-11-23 提交，2026-11-26 确认公开）。
-- ✅ 打赏区「赞助作者」本地化前缀与 GitHub Sponsors 占位清理（`32655f7`、`2153690`）已随 1.5.10 上传并提交审核（2026-11-27）。
-- ✅ 1.5.10 审核通过并公开（用户 2026-11-30 确认）。
-- ✅ 1.5.11（打赏区本地化/无障碍优化 + 设置页支持卡片）已上传并提交审核（2026-11-30），2026-12-01 确认审核通过并公开。
-- ✅ 1.5.12（修复 bgMsg 未定义导致右键菜单从未注册 + 补 lt:rewrite-input 路由）已上传并提交审核（2026-12-01）。
-- 待办：1.5.12 审核通过后补记公开时间并更新本文件状态。
-- 如要缓解 “Enhanced Safe Browsing: not trusted” 提示：在后台完善开发者账号信息与权限/隐私说明（见下文建议文案），保持合规与透明；该提示主要受信誉/分发等信号影响，无法仅靠代码立即消除。
 
 ## 1. 包与测试（下次版本提交流程）
 - **Zip**：从仓库根目录打包生成 `dist-store/chrome-local-translate-<version>.zip`（根含 `manifest.json`；包含 `_locales/`、`lib/`、`content/`、`sidepanel/`、`popup/`、`offscreen/`、`icons/`、`background.js` 等运行时文件；不含 `node_modules/`、`tests/`、`demo/`、`docs/` 等开发/文档文件）。

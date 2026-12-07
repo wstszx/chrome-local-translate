@@ -2,10 +2,12 @@
 // 运行前提:Chrome(ChromeDebugProfile 副本,--remote-debugging-port=9222)是唯一在跑的 Chrome 实例
 import { chromium } from 'playwright-core';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const ZIP = path.join(ROOT, 'dist-store', 'chrome-local-translate-1.5.10.zip');
+const VERSION = JSON.parse(readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
+const ZIP = path.join(ROOT, 'dist-store', 'chrome-local-translate-' + VERSION + '.zip');
 const CONSOLE = 'https://chrome.google.com/webstore/devconsole/6482309c-c541-4e2e-9f85-ba5b5fb25664/ncenacdchlmblbdlljdkjjhhnjimmeje/edit/package';
 const log = (s) => console.log(s);
 
