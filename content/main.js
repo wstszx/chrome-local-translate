@@ -176,6 +176,23 @@
   /* ----------------------------- 划词气泡 ----------------------------- */
 
   let selectionRequest = 0;
+  let nanoStreamPort = null; // 「✨ 大模型重译」流式端口（进行中才非空）
+
+  function stopNanoStream() {
+    const port = nanoStreamPort;
+    nanoStreamPort = null;
+    if (!port) return;
+    try {
+      port.postMessage({ type: 'abort' });
+    } catch (err) {
+      /* 端口可能已经断了 */
+    }
+    try {
+      port.disconnect();
+    } catch (err) {
+      /* 忽略 */
+    }
+  }
 
   /**
    * 关闭划词气泡。必须顺带让在途请求作废：否则「还在转圈时按 Esc / 点空白处」
@@ -183,6 +200,7 @@
    */
   function dismissBubble() {
     selectionRequest += 1;
+    stopNanoStream();
     ui.hideBubble();
   }
 
@@ -217,12 +235,14 @@
     );
   }
 
-  async function translateSelection(text, rect, { showSource = true, context = '' } = {}) {
+  async function translateSelection(text, rect, { showSource = true, context = '', engine } = {}) {
     if (!state.settings) return;
     const req = ++selectionRequest;
     const s = effectivePageSettings(state.settings);
-    const engineLabel = s.engine === 'nano' ? 'Gemini Nano' : s.engine === 'translator' ? msg('csEngineBuiltin','Built-in translation model') : msg('csEngineLocal','Local');
-    state.lastSelection = { text, rect, showSource, context };
+    // engine 可由气泡「✨ 大模型重译」强制指定为 'nano'；缺省沿用设置（默认 'auto' = 小的翻译模型优先、Nano 兜底）
+    const requestedEngine = engine || s.engine;
+    const engineLabel = requestedEngine === 'nano' ? 'Gemini Nano' : requestedEngine === 'translator' ? msg('csEngineBuiltin','Built-in translation model') : msg('csEngineLocal','Local');
+    state.lastSelection = { text, rect, showSource, context, engine: requestedEngine };
     ui.showBubble({
       rect,
       sourceText: text,
@@ -241,7 +261,7 @@
           text,
           source: s.sourceLang || 'auto',
           target: s.targetLang,
-          engine: s.engine,
+          engine: requestedEngine,
           tone: s.tone,
           glossary: s.glossary,
           context,
@@ -263,7 +283,113 @@
       });
     } catch (err) {
       if (req !== selectionRequest) return;
-      ui.showBubble({ rect, error: String((err && err.message) || err), loading: false, showSource, sourceText: text });
+      ui.showBubble({ rect, error: String((err && err.message) || err), loading: false, showSource, sourceText: text, engine: requestedEngine, engineLabel });
+    }
+  }
+
+  /** 流式累积文本的轻量清理（与 engine 的 cleanModelOutput 口径一致的子集） */
+  function cleanStreamText(raw) {
+    let t = String(raw == null ? '' : raw).trim();
+    const fence = t.match(/^```[a-zA-Z]*\n([\s\S]*?)\n?```$/);
+    if (fence) t = fence[1].trim();
+    return t.replace(/^(?:译文|翻译|translation|translated text)\s*[:：]\s*/i, '').trim();
+  }
+
+  /**
+   * 气泡「✨ 大模型重译」：用 Gemini Nano 重译当前选区。
+   * 短文本走现成的流式通道（lt-stream）边出字边显示，省掉「等整段生成完」的体感延迟；
+   * 长文本（流式不分块、整段喂 Nano 风险大）与端口不可用时回退整段请求。
+   */
+  function retranslateNano() {
+    const last = state.lastSelection;
+    if (!last || !state.settings) return;
+    const s = effectivePageSettings(state.settings);
+    stopNanoStream();
+    const unary = () =>
+      translateSelection(last.text, last.rect, { showSource: last.showSource, context: last.context, engine: 'nano' });
+    if (!last.text || last.text.length > 2000) {
+      unary();
+      return;
+    }
+    if (state.dead || !U.extAlive()) {
+      if (!state.dead) markDead();
+      return;
+    }
+    let port;
+    try {
+      port = chrome.runtime.connect({ name: 'lt-stream' });
+    } catch (err) {
+      if (U.isContextGone(err)) {
+        markDead();
+        return;
+      }
+      unary();
+      return;
+    }
+    const req = ++selectionRequest;
+    state.lastSelection = { text: last.text, rect: last.rect, showSource: last.showSource, context: last.context, engine: 'nano' };
+    nanoStreamPort = port;
+    const show = (text, extra = {}) =>
+      ui.showBubble({
+        rect: last.rect,
+        sourceText: last.text,
+        translation: text,
+        showSource: last.showSource,
+        engine: 'nano',
+        engineLabel: 'Gemini Nano',
+        sourceLang: 'auto',
+        targetLang: s.targetLang,
+        theme: s.theme,
+        ...extra,
+      });
+    port.onMessage.addListener((m) => {
+      if (req !== selectionRequest || !m) return;
+      if (m.type === 'chunk') {
+        show(cleanStreamText(m.text || ''), { loading: true });
+      } else if (m.type === 'download') {
+        show('', {
+          loading: true,
+          stateText: `${msg('csLocalModelTranslating', 'Translating with local model…')} ${Math.round((m.progress || 0) * 100)}%`,
+        });
+      } else if (m.type === 'done') {
+        stopNanoStream();
+        show(cleanStreamText(m.text || ''), { loading: false });
+      } else if (m.type === 'error') {
+        stopNanoStream();
+        ui.showBubble({
+          rect: last.rect,
+          error: m.error || msg('csTranslateFailed', 'Translation failed'),
+          loading: false,
+          showSource: last.showSource,
+          sourceText: last.text,
+          engine: 'nano',
+          engineLabel: 'Gemini Nano',
+        });
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      try {
+        void chrome.runtime.lastError;
+      } catch (err) {
+        /* 忽略 */
+      }
+      if (nanoStreamPort === port) nanoStreamPort = null;
+    });
+    show('', { loading: true });
+    try {
+      port.postMessage({
+        type: 'start',
+        text: last.text,
+        source: s.sourceLang || 'auto',
+        target: s.targetLang,
+        engine: 'nano',
+        tone: s.tone,
+        glossary: s.glossary,
+        context: last.context || '',
+      });
+    } catch (err) {
+      stopNanoStream();
+      unary();
     }
   }
 
@@ -283,7 +409,7 @@
     try {
       const res = await sendBG({ type: 'lt:explain', payload: { text, lang: s.uiLang } });
       if (!res || res.ok === false) throw new Error((res && res.error) || msg('csExplainFailed','Explanation failed'));
-      ui.showBubble({ rect, translation: res.text, sourceText: text, loading: false, showSource: true, engineLabel: 'Gemini Nano' });
+      ui.showBubble({ rect, translation: res.text, sourceText: text, loading: false, showSource: true, engine: 'nano', engineLabel: 'Gemini Nano' });
     } catch (err) {
       ui.showBubble({ rect, error: String((err && err.message) || err), loading: false, showSource: true, sourceText: text });
     }
@@ -1143,7 +1269,27 @@ async function samplePageText() {
       setTimeout(() => ui.hideProgress(), 100);
     });
     ui.on('retry', () => {
-      if (state.lastSelection) translateSelection(state.lastSelection.text, state.lastSelection.rect);
+      const last = state.lastSelection;
+      if (last) translateSelection(last.text, last.rect, { showSource: last.showSource, context: last.context, engine: last.engine });
+    });
+    // 气泡 ✨：对当前选区用 Gemini Nano 大模型重译一遍（默认仍是快的小模型，译得不满意时手动升级）
+    ui.on('retranslate-nano', () => retranslateNano());
+    // 悬停/聚焦 ✨ 时提前在后台建好 Nano 会话，点击时直接开问
+    ui.on('warmup-nano', () => {
+      const last = state.lastSelection;
+      if (!last || !state.settings || state.dead) return;
+      const s = effectivePageSettings(state.settings);
+      sendBG({
+        type: 'lt:nano-warmup',
+        payload: {
+          text: last.text,
+          source: s.sourceLang || 'auto',
+          target: s.targetLang,
+          tone: s.tone,
+          glossary: s.glossary,
+          context: last.context || '',
+        },
+      }).catch(() => {});
     });
     ui.on('explain', (text) => explainText(text || '', null));
     // 气泡右上角的 ✕ 是 ui.js 自己隐藏的，这里只负责让在途请求作废（同 dismissBubble）

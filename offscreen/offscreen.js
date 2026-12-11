@@ -18,6 +18,7 @@ import {
   translate,
   translateStream,
   translateBatch,
+  warmNanoSession,
   warmup,
 } from '../lib/engine.js';
 
@@ -80,6 +81,9 @@ async function handle({ kind, payload = {} }) {
     }
     case 'nanoEnsure':
       return { ok: true, ...(await ensureNanoModel({})) };
+    case 'nanoWarmup':
+      await warmNanoSession(payload);
+      return { ok: true };
     case 'explain':
       return { ok: true, text: await explain(payload.text, { lang: payload.lang || 'zh' }) };
     case 'cacheSize':

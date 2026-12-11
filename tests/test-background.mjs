@@ -216,6 +216,26 @@ await test('lt:translate：走本地模型，应答协议带 ok:true', async () 
   assert(String(res.text).includes('ja'), res.text);
 });
 
+await test('lt:nano-warmup：提前建好 Nano 会话（贪心采样）', async () => {
+  const creates = [];
+  globalThis.LanguageModel = {
+    async availability() { return 'available'; },
+    async create(opts) {
+      creates.push(opts);
+      return { async prompt(t) { return t; }, destroy() {} };
+    },
+  };
+  try {
+    const res = await send({ type: 'lt:nano-warmup', payload: { text: 'Hello world', source: 'en', target: 'ja' } });
+    assert(res && res.ok === true, JSON.stringify(res));
+    assert.equal(creates.length, 1, '预热应只建一个 Nano 会话');
+    assert.equal(creates[0].samplingMode, 'most-predictable', '预热会话应走贪心采样（与正式翻译同配置才能命中复用）');
+  } finally {
+    delete globalThis.LanguageModel;
+    await send({ type: 'lt:engine:reset', payload: {} }).catch(() => {});
+  }
+});
+
 await test('lt:translateBatch：应答协议与其它消息一致（带 ok:true），空项有结果', async () => {
   const res = await send({ type: 'lt:translateBatch', payload: { items: ['a', 'b', 'a', ''] } });
   assert(res, JSON.stringify(res));

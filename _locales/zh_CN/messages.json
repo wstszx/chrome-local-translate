@@ -1199,6 +1199,12 @@
   "csBubbleExplainTitle": {
     "message": "用 Gemini Nano 解释原文"
   },
+  "csBubbleNanoTitle": {
+    "message": "用 Gemini Nano 大模型重新翻译"
+  },
+  "csBubbleNanoLabel": {
+    "message": "用 Gemini Nano 大模型重译"
+  },
   "csBubbleCloseTitle": {
     "message": "关闭"
   },

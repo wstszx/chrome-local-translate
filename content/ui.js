@@ -37,19 +37,21 @@
       cursor: move; user-select: none; touch-action: none;
     }
     .lt-bubble.lt-dragging { opacity: .95; box-shadow: 0 18px 44px rgba(124,58,237,.45), 0 2px 8px rgba(124,58,237,.25); }
-    .lt-grip { color: #ffffff; opacity: .6; font-size: 12px; line-height: 1; letter-spacing: -1px; cursor: move; }
+    .lt-grip { color: #ffffff; opacity: .6; font-size: 12px; line-height: 1; letter-spacing: -1px; cursor: move; flex: 0 0 auto; }
     .lt-head:hover .lt-grip { opacity: 1; }
     .lt-reset { display: none; }
     .lt-bubble.lt-placed .lt-reset { display: inline-block; color: #ffffff; }
     .lt-badge {
       font-size: 11px; line-height: 1; padding: 3px 7px; border-radius: 999px;
       background: rgba(255, 255, 255, .22); color: #ffffff; font-weight: 600; white-space: nowrap;
+      /* 窄气泡/长语言名时徽章先截断，绝不挤压右侧图标按钮（按钮被截断看不全的根因） */
+      min-width: 0; overflow: hidden; text-overflow: ellipsis;
     }
     .lt-badge.lt-engine { background: #ffffff; color: var(--lt-accent); }
-    .lt-spacer { flex: 1; }
+    .lt-spacer { flex: 1 1 auto; min-width: 6px; }
     .lt-btn {
       border: 0; background: transparent; cursor: pointer; font-size: 13px; line-height: 1;
-      padding: 4px 5px; border-radius: 6px; color: #ffffff; opacity: .85;
+      padding: 4px 5px; border-radius: 6px; color: #ffffff; opacity: .85; flex: 0 0 auto;
     }
     .lt-btn:hover { background: rgba(255, 255, 255, .25); opacity: 1; }
     .lt-src {
@@ -58,6 +60,14 @@
     }
     .lt-src[hidden] { display: none !important; }
     .lt-body { white-space: pre-wrap; word-break: break-word; max-height: 45vh; overflow: auto; }
+    /* ✨ 大模型重译：放在正文下方做文字按钮，不再挤占标题行（图标在窄气泡里会被截断） */
+    .lt-nano {
+      margin-top: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px;
+      font: inherit; font-size: 12px; line-height: 1.4; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--lt-accent); color: var(--lt-accent); background: transparent;
+    }
+    .lt-nano:hover { background: color-mix(in srgb, var(--lt-accent) 12%, transparent); }
+    .lt-nano[hidden] { display: none !important; }
     .lt-body.lt-rtl { direction: rtl; text-align: right; }
     .lt-state { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--lt-accent); display: flex; align-items: center; gap: 6px; }
     .lt-state[hidden] { display: none !important; }
@@ -121,6 +131,7 @@
       </div>
       <div class="lt-src" hidden></div>
       <div class="lt-body"><span class="lt-text"></span></div>
+      <button type="button" class="lt-nano" hidden>✨ <span class="lt-nano-label"></span></button>
       <div class="lt-state" hidden></div>
     </div>
     <div class="lt-stale" hidden role="alert">
@@ -303,6 +314,8 @@
     set('.lt-reset', 'title', 'csBubbleResetTitle', 'Return to selection position (unpin)');
     set('.lt-speak', 'title', 'csBubbleSpeakTitle', 'Read translation aloud');
     set('.lt-copy', 'title', 'csBubbleCopyTitle', 'Copy translation');
+    set('.lt-nano', 'title', 'csBubbleNanoTitle', 'Retranslate with Gemini Nano (large model)');
+    set('.lt-nano-label', 'textContent', 'csBubbleNanoLabel', 'Retranslate with Gemini Nano');
     set('.lt-explain', 'title', 'csBubbleExplainTitle', 'Explain original with Gemini Nano');
     set('.lt-close', 'title', 'csBubbleCloseTitle', 'Close');
     set('.lt-stale-title', 'textContent', 'csStaleTitle', 'Extension was reloaded');
@@ -381,6 +394,15 @@
       e.stopPropagation();
       emit('explain', state.text);
     });
+    const nanoBtn = bubble.querySelector('.lt-nano');
+    nanoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      emit('retranslate-nano');
+    });
+    // 悬停/聚焦即提前在后台备好 Nano 会话，等真正点击时少等「建会话」这段时间
+    const warmNano = () => emit('warmup-nano');
+    nanoBtn.addEventListener('pointerenter', warmNano);
+    nanoBtn.addEventListener('focus', warmNano);
     bubble.addEventListener('mousedown', (e) => e.stopPropagation());
     bubble.addEventListener('click', (e) => e.stopPropagation());
     toast.querySelector('.lt-stop').addEventListener('click', () => emit('stop'));
@@ -417,6 +439,10 @@
     const engine = q('.lt-engine');
     engine.textContent = data.engineLabel || (state.engine === 'nano' ? 'Gemini Nano' : state.engine === 'translator' ? msg('csEngineBuiltin', 'Built-in translation model') : msg('csEngineLocal', 'Local'));
 
+    // ✨「用大模型重译」：只在当前译文来自小模型时出现（加载中/出错/已是 Nano 结果时藏起）
+    const nanoBtn = q('.lt-nano');
+    if (nanoBtn) nanoBtn.hidden = !!data.error || !!data.loading || state.engine === 'nano';
+
     const src = q('.lt-src');
     if (data.showSource === false || !state.text) {
       src.hidden = true;
@@ -444,7 +470,7 @@
     } else if (data.loading) {
       st.hidden = false;
       st.classList.remove('lt-error');
-      st.innerHTML = `<span class="lt-spin"></span><span>${msg('csLocalModelTranslating','Translating with local model…')}</span>`;
+      st.innerHTML = `<span class="lt-spin"></span><span>${escapeHtml(data.stateText || msg('csLocalModelTranslating','Translating with local model…'))}</span>`;
     } else if (data.hint) {
       st.hidden = false;
       st.classList.remove('lt-error');

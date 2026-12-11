@@ -569,7 +569,7 @@ test('Nano 采样参数：params() 可用时成对传参，且 temperature 被�
   assert.equal(capture[0].topK, 3, 'topK 必须与 temperature 同时出现');
 });
 
-test('Nano：create() 拒绝采样参数时自动降级为不带采样参数重试', async () => {
+test('Nano：create() 拒绝 greedy 采样模式时自动降级为 params() 采样参数重试', async () => {
   resetGlobals();
   const attempts = [];
   globalThis.LanguageModel = {
@@ -578,8 +578,9 @@ test('Nano：create() 拒绝采样参数时自动降级为不带采样参数重�
     },
     async create(options) {
       attempts.push(options);
-      if (options && options.temperature !== undefined) {
-        throw Object.assign(new Error('Unsupported sampling parameters'), { name: 'TypeError' });
+      // 伪造「当前 Chrome 不认 samplingMode」：只拒无采样参数的 greedy 尝试，带 temperature 的参数组合放行
+      if (options && options.samplingMode === 'most-predictable' && options.temperature === undefined) {
+        throw Object.assign(new Error('Unsupported samplingMode'), { name: 'TypeError' });
       }
       return {
         async prompt(text) {
@@ -589,7 +590,6 @@ test('Nano：create() 拒绝采样参数时自动降级为不带采样参数重�
       };
     },
   };
-  // params() 存在 → 第一次会带采样参数；伪造「新版本拒绝旧参数」→ 自动降级重试
   globalThis.LanguageModel.params = async () => ({
     defaultTemperature: 1,
     maxTemperature: 2,
@@ -598,8 +598,10 @@ test('Nano：create() 拒绝采样参数时自动降级为不带采样参数重�
   });
   const res = await translate({ text: 'Hello there', source: 'en', target: 'xx', useCache: false });
   assert.equal(res.engine, ENGINES.NANO);
-  assert.equal(attempts.length, 2, '第一次带采样参数失败，第二次不带');
-  assert.equal(attempts[1].temperature, undefined);
+  assert.equal(attempts.length, 2, '第一次 greedy 被拒，第二次用采样参数');
+  assert.equal(attempts[0].samplingMode, 'most-predictable');
+  assert.equal(attempts[1].temperature, 1, '降级后应带 params() 的默认采样参数');
+  assert.equal(attempts[1].topK, 3);
   assert.ok(attempts[1].initialPrompts, '降级重试仍保留系统提示词');
 });
 
@@ -684,6 +686,7 @@ test('MTP 推测解码：Prompt API 要求兼容采样选项时，自动适配 s
   const res = await translate({ text: 'Hello MTP', source: 'en', target: 'es', useCache: false });
   assert.equal(res.engine, ENGINES.NANO);
   assert.equal(res.text, 'NANO_MTP(Hello MTP)');
+  assert.equal(attempts[0] && attempts[0].samplingMode, 'most-predictable', '未指定 temperature 时应优先贪心采样（确定性 + MTP 加速）');
   assert.ok(attempts.some((a) => a.samplingMode === 'most-predictable' || a.topK === 1 || a.temperature === 0));
 
   // 2) Translator 不支持的语言对自动回退 Nano，在 MTP 环境下不再报 MTP sampling 错误

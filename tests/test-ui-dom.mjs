@@ -181,10 +181,11 @@ function makeEnv({
           }
           else if (type === 'lt:translate') {
             const text = message.payload.text;
+            const nano = message.payload.engine === 'nano';
             respond({
               ok: true,
-              text: CANNED[text] || `【译】${text}`,
-              engine: 'translator',
+              text: nano ? `【Nano译】${text}` : CANNED[text] || `【译】${text}`,
+              engine: nano ? 'nano' : 'translator',
               sourceLang: 'en',
               targetLang: 'zh',
             });
@@ -2432,6 +2433,38 @@ test('划词翻译：选区被清空（mousedown 未到达时）气泡也应收�
   window.document.body.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, cancelable: true }));
   await tick(20);
   assert.ok(bubbleEl(window).hidden, '选区清空后气泡应收起');
+});
+
+test('划词翻译：✨ 按钮流式用 Gemini Nano 大模型重译当前选区', async () => {
+  const { window, messages, streamStarts } = makeEnv();
+  await registerReady({ window });
+  const p = window.document.getElementById('p1');
+  selectText(window, p);
+  p.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  await waitFor(() => {
+    const b = bubbleEl(window);
+    return b && !b.hidden && b.textContent.includes('你好，世界');
+  }, '小模型译文气泡出现');
+
+  const nanoBtn = () => bubbleEl(window).querySelector('.lt-nano');
+  assert.ok(nanoBtn() && !nanoBtn().hidden, '小模型结果时 ✨ 重译按钮应可见');
+  assert.ok(!bubbleEl(window).querySelector('.lt-head .lt-nano'), '✨ 应在正文区不在标题行（标题行挤窄时会截断图标）');
+  assert.ok(nanoBtn().textContent.includes('Gemini Nano'), '✨ 应是带文字的按钮而非光图标');
+
+  // 悬停先预热会话（best-effort 消息），不应报错也不应改动气泡
+  nanoBtn().dispatchEvent(new window.Event('pointerenter', { bubbles: true }));
+  await tick(30);
+  const warm = messages.filter((m) => m.type === 'lt:nano-warmup');
+  assert.equal(warm.length, 1, '悬停 ✨ 应发出一次会话预热');
+  assert.equal(warm[0].payload.text, 'Hello world', '预热的应是当前选区');
+
+  const startsBefore = streamStarts.length;
+  click(window, nanoBtn());
+  await waitFor(() => nanoBtn().hidden && streamStarts.length > startsBefore, 'Nano 流式重译完成');
+  const start = streamStarts[streamStarts.length - 1];
+  assert.equal(start.engine, 'nano', '流式重译必须强制 engine=nano');
+  assert.equal(start.text, 'Hello world', '重译的应是当前选区原文');
+  assert.ok(bubbleEl(window).querySelector('.lt-engine').textContent.includes('Gemini Nano'), '徽章应标 Gemini Nano');
 });
 
 test('划词翻译：解释结果缺正文时不该显示 undefined/null', async () => {

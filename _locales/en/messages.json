@@ -1199,6 +1199,12 @@
   "csBubbleExplainTitle": {
     "message": "Explain original with Gemini Nano"
   },
+  "csBubbleNanoTitle": {
+    "message": "Retranslate with Gemini Nano (large model)"
+  },
+  "csBubbleNanoLabel": {
+    "message": "Retranslate with Gemini Nano"
+  },
   "csBubbleCloseTitle": {
     "message": "Close"
   },

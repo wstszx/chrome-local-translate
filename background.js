@@ -27,6 +27,7 @@ import {
   translate,
   translateStream,
   translateBatch,
+  warmNanoSession,
   warmup,
 } from './lib/engine.js';
 import { getSettings, setSettings, onSettingsChanged } from './lib/settings.js';
@@ -209,6 +210,10 @@ async function runLocal(kind, payload) {
     case 'nanoEnsure':
       // 兜底：个别 Chrome 版本允许在后台上下文里触发 Nano 下载（通常需要手势，不行会抛错）
       return { ok: true, ...(await ensureNanoModel({})) };
+    case 'nanoWarmup':
+      // 提前建好该配置的 Nano 会话（不推理）；失败无所谓，真正翻译时还会重试
+      await warmNanoSession(payload);
+      return { ok: true };
     case 'translate': {
       const res = await translate(payload);
       return {
@@ -467,6 +472,23 @@ async function handle(message, sender) {
         }).catch(() => {});
       }
       return res;
+    }
+
+    case 'lt:nano-warmup': {
+      // 气泡悬停「大模型重译」时的预热：best-effort，失败静默（点击时走正常翻译路径）
+      try {
+        await callEngine('nanoWarmup', {
+          text: payload.text || '',
+          source: payload.source || 'auto',
+          target: payload.target || '',
+          tone: payload.tone,
+          glossary: payload.glossary,
+          context: payload.context || '',
+        });
+      } catch (err) {
+        /* 忽略 */
+      }
+      return { ok: true };
     }
 
     case 'lt:translateBatch': {
