@@ -1,4 +1,6 @@
-# Chrome Web Store 上架材料（当前：1.5.12 已公开 / 1.5.13 待提交）
+# Chrome Web Store 上架材料（当前：1.5.13 已公开 / 1.5.14 已提交审核，Pending review）
+
+> **2026-12-11 记录**：1.5.13 已审核通过并已公开（2026-12-11 核对控制台时 Draft = Published = 1.5.13）。同日修复**划词气泡要点两次才消失** bug 并以 **1.5.14** 提审：点在按钮/链接/图片等不会折叠选区的元素上（或页面拦截 mousedown 默认行为）时，mousedown 已按「点气泡外」收起气泡，随后的 mouseup 发现选区未变、误以为新划词，又把气泡弹了回来，要再点一次普通空白处（选区被折叠）才消失。1.5.14 修复（`c391cec`）：mousedown 捕获阶段拍选区快照，同次点击的 mouseup 若选区未变则不弹回（拖选新文字时选区变化会自动作废快照）；选区被折叠/清空（点空白处、页面脚本清选区等）经 mouseup 与 selectionchange 立即收起气泡；在气泡内选字/拖动不误关（含 selectionchange 异步晚到的宽限期处理）。新增 2 条回归测试（`tests/test-ui-dom.mjs`），真实浏览器多落点场景（空白/按钮/链接/输入框/拦截 mousedown 的页面）验证通过。已打包 `dist-store/chrome-local-translate-1.5.14.zip`（29 条目），`npm run validate` + `npm test` + `npm run test:dom`（94/94）通过。顺带把 `store-upload.mjs`/`store-submit.mjs` 里残留的 1.5.10 硬编码改为从 manifest 读版本号。已于 2026-12-11 经日常 Chrome 登录态（chrome-devtools MCP）上传（核对 Draft = 1.5.14、Published = 1.5.13）并在 `/edit/listing` 点 Submit for review（自动发布保持勾选）；状态页现为 **Status: Pending review / This draft is pending review**。
 
 > **2026-12-07 记录**：1.5.12 已审核通过并已公开（用户确认；仓库侧记录以控制台为准）。同日修复一处**右键菜单注册失败** bug 并打出 **1.5.13**：`background.js` 中 `chrome.contextMenus.removeAll()` 在部分 Chrome 版本上仅支持回调、不返回可等待 Promise，原实现 `await removeAll()` 未真正等待删除完成就开始 `create()`，导致每一项都报 “Cannot create item with duplicate id”，菜单无法注册。1.5.13 修复：将 `removeAll/create` 封装为回调式 Promise 并显式串行执行，消费 `runtime.lastError`，并为 `setupMenus()` 增加并发去重守卫（`_setupMenusPromise`）。回归测试已覆盖（`tests/test-background.mjs`）。已打包 `dist-store/chrome-local-translate-1.5.13.zip`（29 条目），`npm run validate` + `npm test` + `npm run test:dom` 通过。
 
@@ -14,9 +16,9 @@
 > 商品：Listing 默认显示名 `Local Translate – On-Device AI`（ID `ncenacdchlmblbdlljdkjjhhnjimmeje`，发布者 `mywstszx`）
 > 控制台：https://chrome.google.com/webstore/devconsole/6482309c-c541-4e2e-9f85-ba5b5fb25664/ncenacdchlmblbdlljdkjjhhnjimmeje/edit
 
-## 当前控制台状态（2026-12-07 记录；以控制台为准）
-- **Status**：1.5.12 已审核通过并已公开（用户确认）；1.5.13 准备发布（本次提交）。
-- **Package**：目标 Draft **1.5.13**（本地已打包 `dist-store/chrome-local-translate-1.5.13.zip`）；Published 应为 **1.5.12**（以控制台为准）。Languages: English, Chinese (China)。
+## 当前控制台状态（2026-12-11 记录；以控制台为准）
+- **Status**：1.5.13 已审核通过并已公开；1.5.14 已上传并提交审核（Pending review，自动发布已勾选），审核通过后自动发布。
+- **Package**：目标 Draft **1.5.14**（本地已打包 `dist-store/chrome-local-translate-1.5.14.zip`）；Published 应为 **1.5.13**（以控制台为准）。Languages: English, Chinese (China)。
 - **Store listing**：1.5.7/1.5.8 阶段已使用正式英文本地化名与图（英文素材记录见下），补充了隐私/权限说明的中英文基准（本次按版本提交时一并核对）。
 - **Privacy / Distribution**：已按单一用途、权限理由、Remote code = No 等要求填写（后续使用后台验证信息；控制台手动/脚本可更新，建议按本文“商店控制台权限与隐私说明（中英文）”校对）。
 - **Submission checklist**：按本次版本重新提交。
@@ -27,8 +29,9 @@
 - ? 1.5.10 审核通过并已发布（用户 2026-11-30 确认）。
 - ? 1.5.11（打赏区本地化/无障碍优化 + 设置页支持卡片）已上传并提交审核（2026-11-30）；2026-12-01 确认审核通过并已公开。
 - ? 1.5.12（修复 bgMsg 未定义导致右键菜单从未注册 + 补 lt:rewrite-input 路由）已上传并提交审核（2026-12-01）；用户确认已审核通过并已公开。
-- ? 1.5.13（修复 contextMenus.removeAll 回调式实现下未等待删除完成导致重复 id、菜单注册失败）已 bump/打包，准备上传+提交审核（2026-12-07）。
-- 待办：1.5.13 审核通过后补记公开时间并更新本文件状态。
+- ? 1.5.13（修复 contextMenus.removeAll 回调式实现下未等待删除完成导致重复 id、菜单注册失败）已上传+提交审核（2026-12-07），已审核通过并公开（2026-12-11 核对控制台）。
+- ? 1.5.14（修复划词气泡点空白处要点两次才消失：mouseup 在选区未变时把已收起的气泡弹回）已 bump/打包/上传+提交审核（2026-12-11，Pending review）。
+- 待办：1.5.14 审核通过后补记公开时间并更新本文件状态。
 - 如需要解决 “Enhanced Safe Browsing: not trusted” 提示，可在后台控制台核对账号信息、权限/隐私说明与打包内容的解释与截图一致（透明披露有助于建立信任，无法直接控制该横幅显示）。
 
 

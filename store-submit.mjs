@@ -1,4 +1,4 @@
-// 仅提交审核:假定 1.5.10 zip 已上传,Draft 已是 1.5.10
+// 仅提交审核:假定本次 zip 已上传,Draft 已是 manifest.json 的版本号
 // 提交按钮位于 /edit/listing 页头部(Package/Status 页没有)
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';

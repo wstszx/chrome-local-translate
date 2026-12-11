@@ -1,4 +1,4 @@
-// 一气呵成的 1.5.10 上传送审:CDP 连接 → 打开控制台 → 上传 zip → 核对 Draft 版本 → 提交审核
+// 一气呵成的上传送审:CDP 连接 → 打开控制台 → 上传 zip → 核对 Draft 版本 → 提交审核(版本号从 manifest.json 读)
 // 运行前提:Chrome(ChromeDebugProfile 副本,--remote-debugging-port=9222)是唯一在跑的 Chrome 实例
 import { chromium } from 'playwright-core';
 import path from 'node:path';
@@ -47,7 +47,7 @@ log('✔ 已提交 zip 文件');
 await page.waitForURL(/\/edit$/, { timeout: 60_000 });
 log('✔ 上传完成,页面已跳回编辑页');
 
-// 6. 核对 Draft 版本 = 1.5.10
+// 6. 核对 Draft 版本 = 本次 VERSION
 await page.goto(CONSOLE, { waitUntil: 'domcontentloaded', timeout: 60_000 });
 await page.waitForTimeout(3000);
 const versions = await page.evaluate(() => {
@@ -60,12 +60,12 @@ const versions = await page.evaluate(() => {
   };
 });
 log('Draft 区摘要: ' + versions.draft.replace(/\s+/g, ' ').slice(0, 260));
-if (!/1\.5\.10/.test(versions.draft)) {
-  log('FAIL: Draft 不是 1.5.10,停止,不提交。请人工检查。');
+if (!versions.draft.includes(VERSION)) {
+  log(`FAIL: Draft 不是 ${VERSION},停止,不提交。请人工检查。`);
   await browser.close();
   process.exit(3);
 }
-log('✔ Draft 版本确认 = 1.5.10');
+log(`✔ Draft 版本确认 = ${VERSION}`);
 
 // 7. 提交按钮只在 Store listing / Privacy / Distribution 页头部出现
 //    (Package / Status 页没有,必须先跳到 listing 页)
@@ -92,7 +92,7 @@ await page.goto(CONSOLE.replace('/edit/package', '/edit/status'), { waitUntil: '
 await page.waitForTimeout(3000);
 const statusText = await page.evaluate(() => document.body.innerText.slice(0, 500));
 if (/Pending review|pending review/i.test(statusText)) {
-  log('\n🎉 成功:1.5.10 已提交审核(Pending review),审核通过后自动发布。');
+  log(`\n🎉 成功:${VERSION} 已提交审核(Pending review),审核通过后自动发布。`);
 } else {
   log('WARN: 状态页未见 Pending review 字样,请人工确认。页面摘要: ' + statusText.replace(/\s+/g, ' ').slice(0, 200));
 }
