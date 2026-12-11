@@ -22,54 +22,66 @@
     ${U.designTokens}
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
         "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", Roboto, sans-serif; }
+    /* 气泡设计语言：中性深色面板 + 发丝线分隔 + 纯文字元信息 + 细描边 SVG 图标。
+       去掉渐变头/玻璃徽章/Emoji 这套「AI 产品味」元素，让它更像系统级浮层。 */
     .lt-bubble {
       position: fixed; z-index: 2147483000; max-width: min(420px, calc(100vw - 24px)); min-width: 240px;
       background: var(--lt-bg); color: var(--lt-fg); border: 1px solid var(--lt-border); border-radius: var(--lt-radius);
-      box-shadow: var(--lt-shadow); backdrop-filter: var(--lt-blur); -webkit-backdrop-filter: var(--lt-blur);
-      padding: 0 12px 8px; font-size: 14px; line-height: 1.55; pointer-events: auto;
-      animation: lt-in .12s ease-out; overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .42), 0 2px 10px rgba(0, 0, 0, .28);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      padding: 0 14px 10px; font-size: 14px; line-height: 1.55; pointer-events: auto;
+      animation: lt-in .16s ease-out; overflow: hidden;
     }
-    @keyframes lt-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+    @keyframes lt-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
     .lt-bubble[hidden] { display: none !important; }
     .lt-head {
-      display: flex; align-items: center; gap: 6px; margin: 0 -12px 8px; padding: 9px 12px 8px;
-      background: var(--lt-grad); color: #ffffff;
+      display: flex; align-items: center; gap: 6px; margin: 0 -14px; padding: 9px 14px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, .08); color: var(--lt-fg);
       cursor: move; user-select: none; touch-action: none;
     }
-    .lt-bubble.lt-dragging { opacity: .95; box-shadow: 0 18px 44px rgba(124,58,237,.45), 0 2px 8px rgba(124,58,237,.25); }
-    .lt-grip { color: #ffffff; opacity: .6; font-size: 12px; line-height: 1; letter-spacing: -1px; cursor: move; flex: 0 0 auto; }
-    .lt-head:hover .lt-grip { opacity: 1; }
-    .lt-reset { display: none; }
-    .lt-bubble.lt-placed .lt-reset { display: inline-block; color: #ffffff; }
+    .lt-bubble.lt-dragging { opacity: .97; box-shadow: 0 18px 44px rgba(0, 0, 0, .5), 0 2px 10px rgba(0, 0, 0, .3); }
+    .lt-grip { color: rgba(255, 255, 255, .35); cursor: move; flex: 0 0 auto; display: inline-flex; }
+    .lt-grip svg { width: 9px; height: 15px; display: block; }
+    .lt-head:hover .lt-grip { color: rgba(255, 255, 255, .75); }
+    .lt-bubble .lt-reset { display: none; }
+    .lt-bubble.lt-placed .lt-reset { display: grid; }
     .lt-badge {
-      font-size: 11px; line-height: 1; padding: 3px 7px; border-radius: 999px;
-      background: rgba(255, 255, 255, .22); color: #ffffff; font-weight: 600; white-space: nowrap;
+      font-size: 11.5px; line-height: 1.3; font-weight: 600; color: rgba(255, 255, 255, .88);
+      white-space: nowrap; letter-spacing: .01em;
       /* 窄气泡/长语言名时徽章先截断，绝不挤压右侧图标按钮（按钮被截断看不全的根因） */
       min-width: 0; overflow: hidden; text-overflow: ellipsis;
     }
-    .lt-badge.lt-engine { background: #ffffff; color: var(--lt-accent); }
+    .lt-badge.lt-engine { color: var(--lt-fg-muted); font-weight: 500; }
+    .lt-badge.lt-engine::before { content: "·"; margin-right: 6px; opacity: .55; }
     .lt-spacer { flex: 1 1 auto; min-width: 6px; }
     .lt-btn {
-      border: 0; background: transparent; cursor: pointer; font-size: 13px; line-height: 1;
-      padding: 4px 5px; border-radius: 6px; color: #ffffff; opacity: .85; flex: 0 0 auto;
+      width: 26px; height: 26px; display: grid; place-items: center; flex: 0 0 auto;
+      border: 0; background: transparent; cursor: pointer; padding: 0; border-radius: 7px;
+      color: rgba(255, 255, 255, .62); transition: background .12s ease, color .12s ease;
     }
-    .lt-btn:hover { background: rgba(255, 255, 255, .25); opacity: 1; }
+    .lt-btn svg { width: 15px; height: 15px; display: block; }
+    .lt-btn[hidden] { display: none !important; }
+    .lt-btn:hover { background: rgba(255, 255, 255, .09); color: #ffffff; }
+    .lt-btn:active { transform: scale(.94); }
     .lt-src {
-      font-size: 12px; color: var(--lt-fg); border-left: 3px solid var(--lt-accent); padding: 1px 0 1px 8px;
-      margin-bottom: 6px; max-height: 60px; overflow: hidden; white-space: pre-wrap; word-break: break-word;
+      margin-top: 10px; font-size: 12px; line-height: 1.55; color: rgba(255, 255, 255, .62);
+      background: rgba(255, 255, 255, .055); border-radius: 8px; padding: 7px 9px;
+      max-height: 60px; overflow: hidden; white-space: pre-wrap; word-break: break-word;
     }
     .lt-src[hidden] { display: none !important; }
-    .lt-body { white-space: pre-wrap; word-break: break-word; max-height: 45vh; overflow: auto; }
+    .lt-body { margin-top: 10px; white-space: pre-wrap; word-break: break-word; max-height: 45vh; overflow: auto; line-height: 1.65; }
     /* ✨ 大模型重译：放在正文下方做文字按钮，不再挤占标题行（图标在窄气泡里会被截断） */
     .lt-nano {
-      margin-top: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px;
-      font: inherit; font-size: 12px; line-height: 1.4; border-radius: 999px; cursor: pointer;
-      border: 1px solid var(--lt-accent); color: var(--lt-accent); background: transparent;
+      margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+      font: inherit; font-size: 12px; font-weight: 500; line-height: 1.4; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .78); background: transparent;
+      transition: background .12s ease, border-color .12s ease, color .12s ease;
     }
-    .lt-nano:hover { background: color-mix(in srgb, var(--lt-accent) 12%, transparent); }
+    .lt-nano svg { width: 13px; height: 13px; flex: 0 0 auto; color: var(--lt-accent); }
+    .lt-nano:hover { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .32); color: #ffffff; }
     .lt-nano[hidden] { display: none !important; }
     .lt-body.lt-rtl { direction: rtl; text-align: right; }
-    .lt-state { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--lt-accent); display: flex; align-items: center; gap: 6px; }
+    .lt-state { margin-top: 8px; font-size: 12px; font-weight: 500; color: var(--lt-fg-muted); display: flex; align-items: center; gap: 6px; }
     .lt-state[hidden] { display: none !important; }
     .lt-state.lt-error { color: var(--lt-err); }
     .lt-spin, .lt-spinner {
@@ -77,11 +89,11 @@
       animation: lt-spin .7s linear infinite; display: inline-block;
     }
     @keyframes lt-spin { to { transform: rotate(360deg); } }
-    .lt-link { color: var(--lt-accent); font-weight: 600; cursor: pointer; text-decoration: underline; background: none; border: 0; padding: 0; font-size: 12px; }
-    .lt-md code { background: var(--lt-bg-soft); color: var(--lt-accent); padding: 1px 4px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .lt-link { color: var(--lt-accent); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; font-size: 12px; }
+    .lt-md code { background: rgba(255, 255, 255, .09); color: rgba(255, 255, 255, .88); padding: 1px 4px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .lt-md ul { margin: 4px 0 4px 18px; padding: 0; }
     .lt-md li { margin: 2px 0; }
-    .lt-md strong { font-weight: 600; color: var(--lt-accent); }
+    .lt-md strong { font-weight: 600; color: #ffffff; }
 
     .lt-toast {
       position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; width: 268px;
@@ -116,22 +128,35 @@
     .lt-stale-refresh:hover { filter: brightness(1.1); }
   `;
 
+  // 细描边 SVG 图标（统一 1.7 描边、圆角端点）：替代 Emoji/字符图标，去掉「AI 味」的杂色块
+  const svgHead = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  const ICON = {
+    grip: '<svg viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></svg>',
+    reset: `<svg ${svgHead}><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>`,
+    speak: `<svg ${svgHead}><path d="M11 5 6.5 9H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5L11 19V5z" fill="currentColor" stroke="none"/><path d="M14.5 9.2a3.8 3.8 0 0 1 0 5.6"/><path d="M17 6.8a7.2 7.2 0 0 1 0 10.4"/></svg>`,
+    copy: `<svg ${svgHead}><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+    explain: `<svg ${svgHead}><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4.2 10.2c.8.8 1.2 1.7 1.2 2.8h6c0-1.1.4-2 1.2-2.8A6 6 0 0 0 12 3z"/></svg>`,
+    close: `<svg ${svgHead}><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+    sparkles:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 4l1.7 4.6L17.3 10l-4.6 1.4L11 16l-1.7-4.6L4.7 10l4.6-1.4z"/><path d="M18.5 14l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" opacity=".65"/></svg>',
+  };
+
   const MARKUP = `
     <div class="lt-bubble" hidden role="dialog" aria-live="polite">
       <div class="lt-head">
-        <span class="lt-grip" aria-hidden="true">⠿</span>
+        <span class="lt-grip" aria-hidden="true">${ICON.grip}</span>
         <span class="lt-badge lt-pair"></span>
         <span class="lt-badge lt-engine"></span>
         <span class="lt-spacer"></span>
-        <button class="lt-btn lt-reset">⌖</button>
-        <button class="lt-btn lt-speak">🔊</button>
-        <button class="lt-btn lt-copy">⧉</button>
-        <button class="lt-btn lt-explain" hidden>💡</button>
-        <button class="lt-btn lt-close">✕</button>
+        <button type="button" class="lt-btn lt-reset">${ICON.reset}</button>
+        <button type="button" class="lt-btn lt-speak">${ICON.speak}</button>
+        <button type="button" class="lt-btn lt-copy">${ICON.copy}</button>
+        <button type="button" class="lt-btn lt-explain" hidden>${ICON.explain}</button>
+        <button type="button" class="lt-btn lt-close">${ICON.close}</button>
       </div>
       <div class="lt-src" hidden></div>
       <div class="lt-body"><span class="lt-text"></span></div>
-      <button type="button" class="lt-nano" hidden>✨ <span class="lt-nano-label"></span></button>
+      <button type="button" class="lt-nano" hidden>${ICON.sparkles}<span class="lt-nano-label"></span></button>
       <div class="lt-state" hidden></div>
     </div>
     <div class="lt-stale" hidden role="alert">
@@ -318,6 +343,12 @@
     set('.lt-nano-label', 'textContent', 'csBubbleNanoLabel', 'Retranslate with Gemini Nano');
     set('.lt-explain', 'title', 'csBubbleExplainTitle', 'Explain original with Gemini Nano');
     set('.lt-close', 'title', 'csBubbleCloseTitle', 'Close');
+    // 纯图标按钮的无障碍标签（与 title 同文案；重译按钮自带可见文字，不必）
+    set('.lt-reset', 'aria-label', 'csBubbleResetTitle', 'Return to selection position (unpin)');
+    set('.lt-speak', 'aria-label', 'csBubbleSpeakTitle', 'Read translation aloud');
+    set('.lt-copy', 'aria-label', 'csBubbleCopyTitle', 'Copy translation');
+    set('.lt-explain', 'aria-label', 'csBubbleExplainTitle', 'Explain original with Gemini Nano');
+    set('.lt-close', 'aria-label', 'csBubbleCloseTitle', 'Close');
     set('.lt-stale-title', 'textContent', 'csStaleTitle', 'Extension was reloaded');
     set('.lt-stale-refresh', 'textContent', 'csRefreshPage', 'Refresh page');
     set('.lt-toast-title-text', 'textContent', 'csTranslatingLocal', 'Translating with local model…');
