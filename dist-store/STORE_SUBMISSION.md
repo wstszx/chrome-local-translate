@@ -1,4 +1,6 @@
-# Chrome Web Store 上架材料（当前：1.5.13 已公开 / 1.5.14 已提交审核，Pending review）
+# Chrome Web Store 上架材料（当前：1.5.14 已公开 / 1.5.15 已提交审核，Pending review）
+
+> **2026-12-11 更新（同日第二发 1.5.15）**：1.5.14 已审核通过并已公开（2026-12-11 核对控制台时 Draft = Published = 1.5.14，无待审草稿）。同日把两项新更新以 **1.5.15** 提审：①气泡「✨ 大模型重译」（`c445c30`）：默认仍走快的小翻译模型，译文不满意时可对当前选区强制 `engine=nano` 用 Gemini Nano 重译；短文本走 `lt-stream` 流式边出字边显示，长文本回退分块整段请求；Nano 会话未指定 temperature 时优先 `samplingMode: 'most-predictable'` 贪心采样（确定性输出 + 支持的 Chrome 上启用 MTP 推测解码）；悬停/聚焦按钮经新增 `lt:nano-warmup` 后台命令提前建好会话（`warmNanoSession`，background/offscreen 同步接线）。按钮放在正文区下方的文字胶囊，不再挤占标题行。②气泡改版去「AI 味」（`96055eb`）：去掉蓝紫渐变标题栏、玻璃胶囊徽章与 Emoji 图标，改为中性深色面板 + 发丝线分隔的透明标题行、纯文字元信息（语言对 · 引擎）、统一细描边 SVG 图标（定位/音量/复制/灯泡/关闭，含 `aria-label`）、原文区浅灰底圆角块；徽章截断与按钮防压缩规则保留。测试全绿（DOM 95/95、引擎 74/74、后台 17/17，含新增✨流式、预热、贪心优先用例）。已打包 `dist-store/chrome-local-translate-1.5.15.zip`（29 条目），`npm run validate` 通过。已于 2026-12-11 经日常 Chrome 登录态（chrome-devtools MCP）上传（核对 Draft = 1.5.15、Published = 1.5.14）并在 `/edit/listing` 点 Submit for review（自动发布保持勾选）；状态页现为 **Status: Pending review / This draft is pending review**。
 
 > **2026-12-11 记录**：1.5.13 已审核通过并已公开（2026-12-11 核对控制台时 Draft = Published = 1.5.13）。同日修复**划词气泡要点两次才消失** bug 并以 **1.5.14** 提审：点在按钮/链接/图片等不会折叠选区的元素上（或页面拦截 mousedown 默认行为）时，mousedown 已按「点气泡外」收起气泡，随后的 mouseup 发现选区未变、误以为新划词，又把气泡弹了回来，要再点一次普通空白处（选区被折叠）才消失。1.5.14 修复（`c391cec`）：mousedown 捕获阶段拍选区快照，同次点击的 mouseup 若选区未变则不弹回（拖选新文字时选区变化会自动作废快照）；选区被折叠/清空（点空白处、页面脚本清选区等）经 mouseup 与 selectionchange 立即收起气泡；在气泡内选字/拖动不误关（含 selectionchange 异步晚到的宽限期处理）。新增 2 条回归测试（`tests/test-ui-dom.mjs`），真实浏览器多落点场景（空白/按钮/链接/输入框/拦截 mousedown 的页面）验证通过。已打包 `dist-store/chrome-local-translate-1.5.14.zip`（29 条目），`npm run validate` + `npm test` + `npm run test:dom`（94/94）通过。顺带把 `store-upload.mjs`/`store-submit.mjs` 里残留的 1.5.10 硬编码改为从 manifest 读版本号。已于 2026-12-11 经日常 Chrome 登录态（chrome-devtools MCP）上传（核对 Draft = 1.5.14、Published = 1.5.13）并在 `/edit/listing` 点 Submit for review（自动发布保持勾选）；状态页现为 **Status: Pending review / This draft is pending review**。
 
@@ -17,8 +19,8 @@
 > 控制台：https://chrome.google.com/webstore/devconsole/6482309c-c541-4e2e-9f85-ba5b5fb25664/ncenacdchlmblbdlljdkjjhhnjimmeje/edit
 
 ## 当前控制台状态（2026-12-11 记录；以控制台为准）
-- **Status**：1.5.13 已审核通过并已公开；1.5.14 已上传并提交审核（Pending review，自动发布已勾选），审核通过后自动发布。
-- **Package**：目标 Draft **1.5.14**（本地已打包 `dist-store/chrome-local-translate-1.5.14.zip`）；Published 应为 **1.5.13**（以控制台为准）。Languages: English, Chinese (China)。
+- **Status**：1.5.14 已审核通过并已公开；1.5.15 已上传并提交审核（Pending review，自动发布已勾选），审核通过后自动发布。
+- **Package**：目标 Draft **1.5.15**（本地已打包 `dist-store/chrome-local-translate-1.5.15.zip`）；Published 应为 **1.5.14**（以控制台为准）。Languages: English, Chinese (China)。
 - **Store listing**：1.5.7/1.5.8 阶段已使用正式英文本地化名与图（英文素材记录见下），补充了隐私/权限说明的中英文基准（本次按版本提交时一并核对）。
 - **Privacy / Distribution**：已按单一用途、权限理由、Remote code = No 等要求填写（后续使用后台验证信息；控制台手动/脚本可更新，建议按本文“商店控制台权限与隐私说明（中英文）”校对）。
 - **Submission checklist**：按本次版本重新提交。
@@ -30,8 +32,9 @@
 - ? 1.5.11（打赏区本地化/无障碍优化 + 设置页支持卡片）已上传并提交审核（2026-11-30）；2026-12-01 确认审核通过并已公开。
 - ? 1.5.12（修复 bgMsg 未定义导致右键菜单从未注册 + 补 lt:rewrite-input 路由）已上传并提交审核（2026-12-01）；用户确认已审核通过并已公开。
 - ? 1.5.13（修复 contextMenus.removeAll 回调式实现下未等待删除完成导致重复 id、菜单注册失败）已上传+提交审核（2026-12-07），已审核通过并公开（2026-12-11 核对控制台）。
-- ? 1.5.14（修复划词气泡点空白处要点两次才消失：mouseup 在选区未变时把已收起的气泡弹回）已 bump/打包/上传+提交审核（2026-12-11，Pending review）。
-- 待办：1.5.14 审核通过后补记公开时间并更新本文件状态。
+- ? 1.5.14（修复划词气泡点空白处要点两次才消失：mouseup 在选区未变时把已收起的气泡弹回）已上传+提交审核（2026-12-11），已审核通过并公开（2026-12-11 核对控制台）。
+- ? 1.5.15（气泡✨大模型重译 + Nano 流式/贪心采样/悬停预热 + 气泡改版去 AI 味）已 bump/打包/上传+提交审核（2026-12-11，Pending review）。
+- 待办：1.5.15 审核通过后补记公开时间并更新本文件状态。
 - 如需要解决 “Enhanced Safe Browsing: not trusted” 提示，可在后台控制台核对账号信息、权限/隐私说明与打包内容的解释与截图一致（透明披露有助于建立信任，无法直接控制该横幅显示）。
 
 
