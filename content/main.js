@@ -186,6 +186,37 @@
     ui.hideBubble();
   }
 
+  /**
+   * 最近一次「页面内 mousedown」时的选区快照（在 document 捕获阶段拍下，
+   * 早于浏览器改变选区的默认动作）。同一次点击的 mouseup 若发现选区原样未变，
+   * 说明这不是新划词 —— 典型如点在按钮/链接/图片等不会折叠选区的元素上，
+   * 或页面拦截了 mousedown 的默认折叠 —— 此时绝不能让 mouseup 把刚点掉的气泡又弹回来
+   * （否则要等下一次点击才肯消失）。mouseDownInsideUi 则标记这次按下是否在气泡内，
+   * 供 selectionchange 区分「在气泡里选译文」与「点页面空白取消选区」。
+   */
+  let mouseDownSelection = null;
+  let mouseDownInsideUi = false;
+  // 气泡内按下后的宽限期截止时刻：selectionchange 是异步排队的，可能在 mouseup
+  // 清除 mouseDownInsideUi 之后才到达；期间到达的折叠事件多半是「点气泡」引起的
+  // （锚点被折叠到 <html>），不能据此关掉气泡。页面内再次按下会立即取消宽限。
+  let uiPressGraceUntil = 0;
+
+  function selectionSnapshot() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.toString()) return null;
+    return { anchorNode: sel.anchorNode, anchorOffset: sel.anchorOffset, focusNode: sel.focusNode, focusOffset: sel.focusOffset };
+  }
+
+  function sameSelection(snap, sel) {
+    return (
+      snap &&
+      sel.anchorNode === snap.anchorNode &&
+      sel.anchorOffset === snap.anchorOffset &&
+      sel.focusNode === snap.focusNode &&
+      sel.focusOffset === snap.focusOffset
+    );
+  }
+
   async function translateSelection(text, rect, { showSource = true, context = '' } = {}) {
     if (!state.settings) return;
     const req = ++selectionRequest;
@@ -259,9 +290,30 @@
   }
 
   function onMouseUp(e) {
-    if (e && e.target && e.target.closest && e.target.closest('[data-lt-ui]')) return;
+    if (e && e.target && e.target.closest && e.target.closest('[data-lt-ui]')) {
+      mouseDownSelection = null;
+      mouseDownInsideUi = false;
+      uiPressGraceUntil = Date.now() + 600;
+      return;
+    }
+    mouseDownInsideUi = false;
+    const downSnap = mouseDownSelection;
+    mouseDownSelection = null;
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed) return;
+    if (!sel || sel.isCollapsed) {
+      // 选区已清空（点空白处时浏览器已把它折叠）→ 气泡失去锚点，第一次点击就收起。
+      // 正常路径上 mousedown 的 bindOutside 已先收起，这里兜底：页面在更外层
+      // （window 捕获）拦掉 mousedown 传播、或选区被页面脚本清掉时同样适用。
+      if (ui.isBubbleOpen()) dismissBubble();
+      return;
+    }
+    // 同一次点击内选区纹丝未动（点在按钮/图片等不折叠选区的元素上）不是新划词：
+    // mousedown 已按「点气泡外」收起气泡，mouseup 不许把它再弹回来。
+    // 只对真实 mouseup 生效；dblclick / 键盘入口（Shift+方向键）的事件类型不同，不受影响。
+    if (e && e.type === 'mouseup' && downSnap && sameSelection(downSnap, sel)) {
+      if (ui.isBubbleOpen()) dismissBubble();
+      return;
+    }
     const anchorEl = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
     if (anchorEl && (anchorEl.isContentEditable || anchorEl.closest('input, textarea'))) return;
     const text = selectedText();
@@ -1102,6 +1154,17 @@ async function samplePageText() {
       if (!ok) console.warn('[Local Translate] Copy failed');
     });
 
+    // 拍下 mousedown 前的选区，供同一次点击的 mouseup 判断选区是否被改动过（见 onMouseUp）。
+    // 气泡内的 mousedown 不拍快照，只记标记，免得在气泡里选译文时被 selectionchange 误关。
+    document.addEventListener(
+      'mousedown',
+      (e) => {
+        mouseDownInsideUi = !!(e.target && e.target.closest && e.target.closest('[data-lt-ui]'));
+        mouseDownSelection = !mouseDownInsideUi && e.button === 0 ? selectionSnapshot() : null;
+        uiPressGraceUntil = mouseDownInsideUi ? Date.now() + 600 : 0;
+      },
+      true,
+    );
     document.addEventListener('mouseup', onMouseUp, true);
     document.addEventListener('dblclick', (e) => {
       if (state.settings && state.settings.selectionDblclick) onMouseUp(e);
@@ -1109,6 +1172,23 @@ async function samplePageText() {
     document.addEventListener('keyup', (e) => {
       if (e.key === 'Escape') dismissBubble();
       if (e.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) onMouseUp(e);
+    });
+    // 选区一旦被折叠/清空（点空白处、键盘取消选区、页面脚本清选区等），气泡立即收起，
+    // 不能停在页面上等下一次点击。排除两种正当场景：正在气泡内按压（选译文/拖气泡），
+    // 以及选区锚点在某个 Shadow DOM 里（在气泡里选字时锚点位于气泡的影子根）。
+    document.addEventListener('selectionchange', () => {
+      // 本次按下期间选区已变过（拖选新文字的起点就是「折叠」）：作废快照，
+      // mouseup 时按新选区正常弹气泡——否则把同一段文字重复拖选时会被误抑制。
+      if (mouseDownSelection) {
+        const cur = window.getSelection();
+        if (!cur || cur.isCollapsed || !sameSelection(mouseDownSelection, cur)) mouseDownSelection = null;
+      }
+      if (state.dead || mouseDownInsideUi || Date.now() < uiPressGraceUntil || !ui.isBubbleOpen()) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed && sel.toString().trim()) return;
+      const anchorRoot = sel && sel.anchorNode && sel.anchorNode.getRootNode && sel.anchorNode.getRootNode();
+      if (anchorRoot && anchorRoot !== document) return;
+      dismissBubble();
     });
     ui.bindOutside(() => dismissBubble());
 

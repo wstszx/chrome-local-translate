@@ -2391,6 +2391,49 @@ test('划词翻译：点页面空白处 / 按 Esc 都能收起气泡', async () 
   assert.ok(bubbleEl(window).hidden, '迟到的译文不该把已关闭的气泡又弹回来');
 });
 
+test('划词翻译：点按钮等不折叠选区的元素，第一次点击即收起气泡', async () => {
+  const { window, messages } = makeEnv();
+  await registerReady({ window });
+  const p = window.document.getElementById('p1');
+  selectText(window, p);
+  p.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  await waitFor(() => {
+    const b = bubbleEl(window);
+    return b && !b.hidden && b.textContent.includes('你好，世界');
+  }, '气泡出现');
+  const translateCount = () => messages.filter((m) => m.type === 'lt:translate').length;
+  const before = translateCount();
+
+  // 真实浏览器点按钮/链接/图片时不折叠既有选区：mousedown 按「点气泡外」收起气泡后，
+  // mouseup 时选区原样还在——旧逻辑会在这一刻把气泡重新弹回来，要等第二次点击才消失。
+  const btn = window.document.createElement('button');
+  window.document.body.appendChild(btn);
+  btn.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  btn.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  await tick(80);
+  assert.ok(bubbleEl(window).hidden, '点按钮后（第一次点击）气泡应收起且不弹回');
+  assert.equal(translateCount(), before, '同一次点击的 mouseup 不应再发翻译请求');
+});
+
+test('划词翻译：选区被清空（mousedown 未到达时）气泡也应收起', async () => {
+  const { window } = makeEnv();
+  await registerReady({ window });
+  const p = window.document.getElementById('p1');
+  selectText(window, p);
+  p.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  await waitFor(() => {
+    const b = bubbleEl(window);
+    return b && !b.hidden && b.textContent.includes('你好，世界');
+  }, '气泡出现');
+
+  // 页面在 window 捕获层拦掉 mousedown 时收不到，但选区已清空 + mouseup 抵达时
+  // 必须兜底收起，不能一直糊在页面上等下一次点击。
+  window.getSelection().removeAllRanges();
+  window.document.body.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  await tick(20);
+  assert.ok(bubbleEl(window).hidden, '选区清空后气泡应收起');
+});
+
 test('划词翻译：解释结果缺正文时不该显示 undefined/null', async () => {
   const { window, sendToContent } = makeEnv();
   await registerReady({ window });
